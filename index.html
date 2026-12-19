@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&display=swap"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Rover Delivery 3D</title>
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&display=swap"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Rover Delivery 3D</title>
 <meta name="claude:search" content="Game 3D di browser: mengendalikan robot delivery rover 4WD mengantar paket di perumahan acak dengan jalan, rumah, pohon, dan batu. Atur berat paket dengan slider, lalu lihat hukum fisika (Newton, gesekan, sentripetal, impuls, daya) secara langsung. Mirip simulator mengemudi low-poly sederhana.">
 <style>
 :root{--bg:#0b1220;--tx:#e8eefc;--ac:#38bdf8;--pn:rgba(11,18,32,.8)}
@@ -42,6 +42,13 @@ h1{background:linear-gradient(90deg,#fff,#7dd3fc);-webkit-background-clip:text;b
 @media(max-width:600px){#gauge{width:90px;height:90px;bottom:calc(env(safe-area-inset-bottom) + 70px)}#gauge b{font-size:22px}}
 #onl{position:absolute;right:8px;top:calc(env(safe-area-inset-top) + 8px);background:var(--pn);border:1px solid #38bdf833;border-radius:12px;padding:6px 12px;font-weight:700}
 #nmv input{width:100%;padding:10px;border-radius:10px;border:1px solid #38bdf866;background:#0b1220;color:#fff;font:700 20px Rajdhani,sans-serif;text-align:center;margin:8px 0}
+body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#joy,#bkb{display:none;position:absolute;pointer-events:auto;touch-action:none}
+#joy{right:18px;bottom:calc(env(safe-area-inset-bottom) + 18px);width:150px;height:150px;border-radius:50%;background:#ffffff1a;border:2px solid #ffffff44;backdrop-filter:blur(4px)}
+#jk{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#6366f1);box-shadow:0 4px 16px #0008;pointer-events:none}
+#bkb{right:46px;bottom:calc(env(safe-area-inset-bottom) + 186px);width:72px;height:72px;border-radius:50%;border:0;background:#ef4444cc;color:#fff;font:700 14px Rajdhani,sans-serif}
+.hp #pn{display:none}
+@media(pointer:coarse){#ctl{display:none}#joy,#bkb{display:block}.kb{display:none}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div class="ov" id="menu"><div><h1>ROVER DELIVERY</h1><div class="sub">Robot 4WD Differential Drive · Simulasi Fisika 3D</div></div><button class="btn" id="bFind">🔍 Finding Order</button></div>
@@ -52,8 +59,8 @@ h1{background:linear-gradient(90deg,#fff,#7dd3fc);-webkit-background-clip:text;b
 <button class="btn" id="bGo" style="width:100%">🚀 Start Delivery</button><button class="btn ghost" id="bFind2" style="width:100%;margin-top:8px;padding:9px">🔍 Cari order lain</button><button class="btn ghost" id="bCan" style="width:100%;margin-top:8px;padding:9px">✖ Batal</button></div></div>
 <div class="ov" id="nmv"><div class="card" style="text-align:center"><h2>🚚 Siapa namamu?</h2><div style="opacity:.8;font-size:13px">Nama ini tampil di atas rovermu untuk pemain lain.</div><input id="nin" maxlength="12" placeholder="Nama pemain" autocomplete="off"><button class="btn" id="bName" style="width:100%">🌍 Masuk Dunia</button></div></div>
 <div id="hud"><div id="onl"></div><div id="pn"></div><div id="top"><svg id="arr" viewBox="0 0 100 100" width="54" height="54"><circle cx="50" cy="50" r="46" fill="#0b1220cc" stroke="#38bdf8" stroke-width="3"/><path d="M50 8 L80 60 L58 53 L58 90 L42 90 L42 53 L20 60 Z" fill="#ef4444" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg><div id="ti"></div><div class="bt"><i id="bi"></i></div></div><div id="gauge"><div><b id="gv">0.0</b><br><small>m/s</small></div></div><div id="toast"></div>
-<div id="hint">W/S gas–mundur · A/D belok · Spasi rem<br><button id="bSoft">Soft-Start: ON (Q)</button> <button id="bBack">📦 Ambil Order</button></div>
-<div id="ctl"><span></span><button data-k="up">▲</button><span></span><button data-k="lf">◀</button><button data-k="br">■</button><button data-k="rt">▶</button><span></span><button data-k="dn">▼</button><span></span></div></div>
+<div id="hint"><span class="kb">W/S gas–mundur · A/D belok · Spasi rem<br></span><button id="bSoft">Soft-Start: ON (Q)</button> <button id="bPn">📊 Fisika</button> <button id="bBack">📦 Ambil Order</button></div>
+<div id="ctl"><span></span><button data-k="up">▲</button><span></span><button data-k="lf">◀</button><button data-k="br">■</button><button data-k="rt">▶</button><span></span><button data-k="dn">▼</button><span></span></div><div id="joy"><i id="jk"></i></div><button id="bkb" data-k="br">■ REM</button></div>
 <div class="ov" id="done"><h1 id="dt"></h1><div class="card" style="text-align:left"><table id="ds"></table></div><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn ghost" id="bRetry">🌍 Lanjut Jelajah</button><button class="btn" id="bAgain">🔍 Cari Order Baru</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -142,7 +149,7 @@ function end(ok,msg){ord=0;clearTgt();lbl();st='done';show('done');$('dt').textC
  $('ds').innerHTML=[['Waktu',f(t,1)+' s'],['Tabrakan',hits],['Baterai tersisa',f(bat,0)+'%'],['Berat paket',Math.round(mp*1000)+' g'],['Skor',sc_]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}
 function toast(s){const e=$('toast');e.textContent=s;e.style.display='block';toastT=3}
 function sim(dt){
- const thr=(K.up?1:0)-(K.dn?1:0),sg=(K.rt?1:0)-(K.lf?1:0),mT=mR+mp;
+ const thr=cl((K.up?1:0)-(K.dn?1:0)+(K.ay||0),-1,1),sg=cl((K.rt?1:0)-(K.lf?1:0)+(K.ax||0),-1,1),mT=mR+mp;
  let vt=K.br?0:(thr>0?4:2)*thr;
  const rt=K.br?3.5:(Math.abs(vt)>Math.abs(vc)?1.6:2.6);
  vc=soft?vc+cl(vt-vc,-rt*dt,rt*dt):vt;
@@ -218,6 +225,16 @@ function join(){const p=net.peer=new Peer(HUB,{config:ICE});
  p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
  p.on('error',e=>{if(e.type=='unavailable-id'){p.destroy();net.peer=null;asClient()}else lost()})}
 function spawn(){x=Math.random()*6-3;z=Math.random()*6-3;th=Math.random()*6.28;cam.position.set(x-Math.sin(th)*7.5,4.5,z-Math.cos(th)*7.5)}
+// ===== Kontrol HP: joystick analog =====
+(function(){const j=$('joy'),k=$('jk');let id=null;const dz=.12,ad=v=>Math.abs(v)<dz?0:Math.sign(v)*(Math.abs(v)-dz)/(1-dz);
+ function mv(e){const r=j.getBoundingClientRect(),R=r.width/2,m=R-20;let dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R);const d=Math.hypot(dx,dy);if(d>m){dx*=m/d;dy*=m/d}
+  k.style.transform=`translate(${dx}px,${dy}px)`;K.ax=ad(dx/m);K.ay=ad(-dy/m)}
+ j.onpointerdown=e=>{id=e.pointerId;j.setPointerCapture(id);mv(e);e.preventDefault()};
+ j.onpointermove=e=>{if(e.pointerId==id)mv(e)};
+ j.onpointerup=j.onpointercancel=e=>{if(e.pointerId!=id)return;id=null;K.ax=K.ay=0;k.style.transform=''}})();
+if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('hp');
+$('bPn').onclick=()=>document.body.classList.toggle('hp');
+document.addEventListener('contextmenu',e=>e.preventDefault());
 let last=performance.now();
 function loop(n){requestAnimationFrame(loop);const dt=Math.min(.033,(n-last)/1000);last=n;netTick(dt);
  if(st=='play'){sim(dt);if((hT+=dt)>.1){hT=0;hud()}if(toastT>0&&(toastT-=dt)<=0)$('toast').style.display='none';sun.position.set(x+30,50,z+20);sun.target.position.set(x,0,z)}
