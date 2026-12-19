@@ -41,6 +41,7 @@ h1{background:linear-gradient(90deg,#fff,#7dd3fc);-webkit-background-clip:text;b
 #arr{display:block;margin:0 auto 2px;filter:drop-shadow(0 2px 8px #000);transition:transform .08s}.bt{height:6px;border-radius:4px;background:#ffffff22;margin-top:4px;overflow:hidden}.bt i{display:block;height:100%;width:100%;background:#22c55e;transition:width .2s}
 @media(max-width:600px){#gauge{width:90px;height:90px;bottom:calc(env(safe-area-inset-bottom) + 70px)}#gauge b{font-size:22px}}
 #onl{position:absolute;right:8px;top:calc(env(safe-area-inset-top) + 8px);background:var(--pn);border:1px solid #38bdf833;border-radius:12px;padding:6px 12px;font-weight:700}
+#nmv input{width:100%;padding:10px;border-radius:10px;border:1px solid #38bdf866;background:#0b1220;color:#fff;font:700 20px Rajdhani,sans-serif;text-align:center;margin:8px 0}
 </style></head><body>
 <canvas id="c"></canvas>
 <div class="ov" id="menu"><div><h1>ROVER DELIVERY</h1><div class="sub">Robot 4WD Differential Drive · Simulasi Fisika 3D</div></div><button class="btn" id="bFind">🔍 Finding Order</button></div>
@@ -49,6 +50,7 @@ h1{background:linear-gradient(90deg,#fff,#7dd3fc);-webkit-background-clip:text;b
 <label>Berat paket: <b id="mv">1000 g</b></label><input type="range" id="sl" min="100" max="3000" step="50" value="1000">
 <table id="pv"></table><p style="font-size:12px;opacity:.8;margin:8px 0">Makin berat paket, makin besar gaya yang dibutuhkan (F = m·a) dan makin boros baterai.</p>
 <button class="btn" id="bGo" style="width:100%">🚀 Start Delivery</button><button class="btn ghost" id="bFind2" style="width:100%;margin-top:8px;padding:9px">🔍 Cari order lain</button><button class="btn ghost" id="bCan" style="width:100%;margin-top:8px;padding:9px">✖ Batal</button></div></div>
+<div class="ov" id="nmv"><div class="card" style="text-align:center"><h2>🚚 Siapa namamu?</h2><div style="opacity:.8;font-size:13px">Nama ini tampil di atas rovermu untuk pemain lain.</div><input id="nin" maxlength="12" placeholder="Nama pemain" autocomplete="off"><button class="btn" id="bName" style="width:100%">🌍 Masuk Dunia</button></div></div>
 <div id="hud"><div id="onl"></div><div id="pn"></div><div id="top"><svg id="arr" viewBox="0 0 100 100" width="54" height="54"><circle cx="50" cy="50" r="46" fill="#0b1220cc" stroke="#38bdf8" stroke-width="3"/><path d="M50 8 L80 60 L58 53 L58 90 L42 90 L42 53 L20 60 Z" fill="#ef4444" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg><div id="ti"></div><div class="bt"><i id="bi"></i></div></div><div id="gauge"><div><b id="gv">0.0</b><br><small>m/s</small></div></div><div id="toast"></div>
 <div id="hint">W/S gas–mundur · A/D belok · Spasi rem<br><button id="bSoft">Soft-Start: ON (Q)</button> <button id="bBack">📦 Ambil Order</button></div>
 <div id="ctl"><span></span><button data-k="up">▲</button><span></span><button data-k="lf">◀</button><button data-k="br">■</button><button data-k="rt">▶</button><span></span><button data-k="dn">▼</button><span></span></div></div>
@@ -115,11 +117,11 @@ W=null;const ar=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,4).rotateX(Math.PI/
 let st='play',mp=0,hits=0,t=0,bat=100,soft=true,V=0,wc=0,vc=0,x=0,z=0,th=0,acc=0,Fw=0,as_=0,skid=false,slip=false,px=0,pz=0,pvx=0,pvz=0,sa=0,Fg=0,cd=0,imp='—',ang=0,Pe=0,vl=0,vr=0,toastT=0;
 function setPkg(kg){const s=cl(.25+.08*kg,.3,.52);pk.scale.set(s,s*.85,s);pk.userData.s=s;pk.position.set(0,.77+s*.425,0)}
 const K={},km={ArrowUp:'up',w:'up',W:'up',ArrowDown:'dn',s:'dn',S:'dn',ArrowLeft:'lf',a:'lf',A:'lf',ArrowRight:'rt',d:'rt',D:'rt',' ':'br'};
-addEventListener('keydown',e=>{if(km[e.key]){K[km[e.key]]=1;e.preventDefault()}if(e.key=='q'||e.key=='Q')tog()});
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.target.type!='range')return;if(km[e.key]){K[km[e.key]]=1;e.preventDefault()}if(e.key=='q'||e.key=='Q')tog()});
 addEventListener('keyup',e=>{if(km[e.key])K[km[e.key]]=0});
 document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{K[k]=1;e.preventDefault()};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>K[k]=0});
 function tog(){soft=!soft;$('bSoft').textContent='Soft-Start: '+(soft?'ON':'OFF')+' (Q)'}$('bSoft').onclick=tog;
-function show(id){['menu','search','order','done'].forEach(i=>$(i).classList.toggle('on',i==id));$('hud').classList.toggle('on',id=='hud')}
+function show(id){['menu','search','order','done','nmv'].forEach(i=>$(i).classList.toggle('on',i==id));$('hud').classList.toggle('on',id=='hud')}
 function pv(){const m=mR+mp,N=m*g,fr=Crr*N;let v=0,tt=0;while(v<3&&tt<30){v+=(Fm*(1-v/Vno)-fr)/m*.01;tt+=.01}const vt=Math.min(4,Vno*(1-fr/Fm)),al=Math.asin(cl((Fm-fr)/N,0,1))*180/Math.PI;$('mv').textContent=Math.round(mp*1000)+' g';
  $('pv').innerHTML=[['Berat paket w=m·g',f(mp*g,1)+' N'],['Massa total (rover 5 kg)',f(m,2)+' kg'],['Berat total / Gaya normal N',f(N,1)+' N'],['Gesek gulir fr=Crr·N',f(fr,2)+' N'],['Percepatan maks a=(F−fr)/m',f((Fm-fr)/m,2)+' m/s²'],['Batas aman paket a≤μs·g',f(muS*g,2)+' m/s²'],['Tanjakan maks (F≥m·g·sinα+fr)',f(al,1)+'°'],['Waktu 0→3 m/s (makin berat makin lama)',(tt>=30?'>30':f(tt,1))+' s'],['Kecepatan maks',f(vt,2)+' m/s']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}
 $('sl').oninput=e=>{mp=e.target.value/1000;setPkg(mp);pv()};
@@ -179,25 +181,26 @@ function hud(){$('top').style.display=ord?'':'none';$('onl').textContent='🌐 '
 // Ganti HUB dengan teks unik milikmu supaya dunianya tidak tercampur dengan game lain.
 const WORLD=20260101,HUB='rover-delivery-world-CHANGE-ME-1',MAXP=12;
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}; // tambahkan TURN di sini bila perlu
-const myId=Math.random().toString(36).slice(2,6).toUpperCase();
+const myId=Math.random().toString(36).slice(2,6).toUpperCase();let myName='';try{myName=localStorage.getItem('rvName')||''}catch(e){}
 const net={on:0,hub:0,peer:null,conn:null,peers:new Set()},rem=new Map();
 function bc(d,ex){net.peers.forEach(c=>{if(c!==ex&&c.open)c.send(d)})}
 function hue(id){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))%360;return h}
 function mkRemote(id){
  const g=rv.clone(true),col=new THREE.Color().setHSL(hue(id)/360,.7,.45);
  g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.color.getHex()==0x2563eb)o.material.color.copy(col)}});
- const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c2=cv.getContext('2d');c2.fillStyle='#000a';c2.fillRect(0,8,256,48);c2.fillStyle='#fff';c2.font='bold 34px sans-serif';c2.textAlign='center';c2.fillText(id,128,45);
- const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false}));sp.scale.set(1.3,.33,1);sp.position.set(0,1.9,0);g.add(sp);
- g.visible=true;sc.add(g);return{g,pkg:g.children[rv.children.indexOf(pk)],rt:{x:0,z:0,th:0,sa:0,p:0},rp:{x:0,z:0,th:0,sa:0},pw:-1,last:0,fresh:1}}
+ const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c2=cv.getContext('2d');const tex=new THREE.CanvasTexture(cv);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));sp.scale.set(1.3,.33,1);sp.position.set(0,1.9,0);g.add(sp);
+ g.visible=true;sc.add(g);return{g,pkg:g.children[rv.children.indexOf(pk)],rt:{x:0,z:0,th:0,sa:0,p:0},rp:{x:0,z:0,th:0,sa:0},pw:-1,last:0,fresh:1,cv,tex,nm:''}}
+function drawLabel(r){const c=r.cv.getContext('2d');c.clearRect(0,0,256,64);c.fillStyle='#000a';c.fillRect(0,8,256,48);c.fillStyle='#fff';c.font='bold 32px sans-serif';c.textAlign='center';c.fillText(r.nm,128,45,236);r.tex.needsUpdate=true}
 function removeRemote(id){const r=rem.get(id);if(r){sc.remove(r.g);rem.delete(id)}}
 function onState(d){if(d.id==myId)return;let r=rem.get(d.id);if(!r){r=mkRemote(d.id);rem.set(d.id,r)}
- Object.assign(r.rt,{x:d.x,z:d.z,th:d.th,sa:d.sa,p:d.p});if(r.fresh){Object.assign(r.rp,r.rt);r.fresh=0}r.last=performance.now()}
+ const nn=String(d.n||d.id).slice(0,12);if(r.nm!==nn){r.nm=nn;drawLabel(r)}Object.assign(r.rt,{x:d.x,z:d.z,th:d.th,sa:d.sa,p:d.p});if(r.fresh){Object.assign(r.rp,r.rt);r.fresh=0}r.last=performance.now()}
 function remotes(dt){const k=1-Math.exp(-dt*12),now=performance.now();
  rem.forEach((r,id)=>{if(now-r.last>6000)return removeRemote(id);const a=r.rt,b=r.rp;b.x+=(a.x-b.x)*k;b.z+=(a.z-b.z)*k;let d=a.th-b.th;d=Math.atan2(Math.sin(d),Math.cos(d));b.th+=d*k;b.sa+=(a.sa-b.sa)*k;
   const g=r.g;g.position.set(b.x,H(b.x,b.z),b.z);g.rotation.order='YXZ';g.rotation.y=b.th;g.rotation.x=-b.sa;
   r.pkg.visible=a.p>0;if(a.p>0&&a.p!=r.pw){r.pw=a.p;const q=cl(.25+.08*a.p,.3,.52);r.pkg.scale.set(q,q*.85,q);r.pkg.position.set(0,.77+q*.425,0)}})}
 let ns=0;
-function netTick(dt){if(!net.on||(ns+=dt)<.05)return;ns=0;const d={t:'s',id:myId,x,z,th,sa:st=='play'?sa:0,p:(ord||st=='order')?mp:0};
+function netTick(dt){if(!net.on||(ns+=dt)<.05)return;ns=0;const d={t:'s',id:myId,n:myName,x,z,th,sa:st=='play'?sa:0,p:(ord||st=='order')?mp:0};
  if(net.hub)bc(d);else if(net.conn&&net.conn.open)net.conn.send(d)}
 function lost(){if(!net.peer)return;net.on=0;net.hub=0;net.conn=null;try{net.peer.destroy()}catch(e){}net.peer=null;net.peers.clear();[...rem.keys()].forEach(removeRemote);setTimeout(join,600+Math.random()*1500)}
 function asClient(){const p=net.peer=new Peer({config:ICE});
@@ -221,5 +224,7 @@ function loop(n){requestAnimationFrame(loop);const dt=Math.min(.033,(n-last)/100
  else{ang+=dt*.4;const hy=H(x,z);cam.position.set(x+Math.sin(ang)*5.5,2.6+hy,z+Math.cos(ang)*5.5);cam.lookAt(x,.6+hy,z);sun.position.set(x+30,50,z+20);sun.target.position.set(x,0,z)}
  tgt&&tgt.p&&(tgt.p.position.y=tgt.h+Math.sin(n/300)*.4);
  ar.visible=st=='play'&&!!ord;pk.visible=!!ord||st=='order';rv.position.set(x,H(x,z),z);rv.rotation.order='YXZ';rv.rotation.y=th;rv.rotation.x=st=='play'?-sa:0;remotes(dt);ren.render(sc,cam)}
-build(WORLD);spawn();setPkg(1);lbl();show('hud');try{join()}catch(e){}requestAnimationFrame(loop);
+build(WORLD);spawn();setPkg(1);lbl();st='name';show('nmv');$('nin').value=myName;
+function startGame(){myName=($('nin').value.trim()||'Rover-'+myId).slice(0,12);try{localStorage.setItem('rvName',myName)}catch(e){}st='play';show('hud');try{join()}catch(e){}}
+$('bName').onclick=startGame;$('nin').onkeydown=e=>{if(e.key=='Enter')startGame()};requestAnimationFrame(loop);
 </script></body></html>
