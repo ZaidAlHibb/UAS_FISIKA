@@ -44,11 +44,21 @@ h1{background:linear-gradient(90deg,#fff,#7dd3fc);-webkit-background-clip:text;b
 #nmv input{width:100%;padding:10px;border-radius:10px;border:1px solid #38bdf866;background:#0b1220;color:#fff;font:700 20px Rajdhani,sans-serif;text-align:center;margin:8px 0}
 body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #joy,#bkb{display:none;position:absolute;pointer-events:auto;touch-action:none}
-#joy{right:18px;bottom:calc(env(safe-area-inset-bottom) + 18px);width:150px;height:150px;border-radius:50%;background:#ffffff1a;border:2px solid #ffffff44;backdrop-filter:blur(4px)}
-#jk{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#6366f1);box-shadow:0 4px 16px #0008;pointer-events:none}
+#joy{right:18px;bottom:calc(env(safe-area-inset-bottom) + 18px);width:min(150px,36vh);height:min(150px,36vh);border-radius:50%;background:#ffffff1a;border:2px solid #ffffff44;backdrop-filter:blur(4px)}
+#jk{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#6366f1);box-shadow:0 4px 16px #0008;pointer-events:none}
 #bkb{right:46px;bottom:calc(env(safe-area-inset-bottom) + 186px);width:72px;height:72px;border-radius:50%;border:0;background:#ef4444cc;color:#fff;font:700 14px Rajdhani,sans-serif}
 .hp #pn{display:none}
 @media(pointer:coarse){#ctl{display:none}#joy,#bkb{display:block}.kb{display:none}}
+@media(pointer:coarse){
+#joy{right:auto;left:calc(env(safe-area-inset-left) + 22px);bottom:calc(env(safe-area-inset-bottom) + 20px)}
+#bkb{right:calc(env(safe-area-inset-right) + 20px);bottom:calc(env(safe-area-inset-bottom) + 20px);width:86px;height:86px;font-size:15px;box-shadow:0 4px 16px #0008}
+#hint{left:auto;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 118px);display:flex;flex-direction:column;align-items:stretch;gap:6px;background:none;border:0;backdrop-filter:none;padding:0}
+#hint button{margin:0;padding:8px 14px;font-size:13px;border-radius:999px;box-shadow:0 2px 10px #0007;white-space:nowrap}
+#gauge{left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 8px);bottom:auto;transform:none;width:80px;height:80px}
+#gauge::before{inset:7px}#gauge b{font-size:22px}#gauge small{font-size:11px}
+#pn{left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 98px);width:min(250px,48vw);font-size:10.5px;max-height:calc(100% - 230px);overflow:hidden}
+#onl{right:calc(env(safe-area-inset-right) + 10px);font-size:12px;padding:4px 10px}
+}
 </style></head><body>
 <canvas id="c"></canvas>
 <div class="ov" id="menu"><div><h1>ROVER DELIVERY</h1><div class="sub">Robot 4WD Differential Drive · Simulasi Fisika 3D</div></div><button class="btn" id="bFind">🔍 Finding Order</button></div>
@@ -127,7 +137,7 @@ const K={},km={ArrowUp:'up',w:'up',W:'up',ArrowDown:'dn',s:'dn',S:'dn',ArrowLeft
 addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.target.type!='range')return;if(km[e.key]){K[km[e.key]]=1;e.preventDefault()}if(e.key=='q'||e.key=='Q')tog()});
 addEventListener('keyup',e=>{if(km[e.key])K[km[e.key]]=0});
 document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{K[k]=1;e.preventDefault()};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>K[k]=0});
-function tog(){soft=!soft;$('bSoft').textContent='Soft-Start: '+(soft?'ON':'OFF')+' (Q)'}$('bSoft').onclick=tog;
+function tog(){soft=!soft;$('bSoft').textContent='Soft-Start: '+(soft?'ON':'OFF')+(matchMedia('(pointer:coarse)').matches?'':' (Q)')}$('bSoft').onclick=tog;
 function show(id){['menu','search','order','done','nmv'].forEach(i=>$(i).classList.toggle('on',i==id));$('hud').classList.toggle('on',id=='hud')}
 function pv(){const m=mR+mp,N=m*g,fr=Crr*N;let v=0,tt=0;while(v<3&&tt<30){v+=(Fm*(1-v/Vno)-fr)/m*.01;tt+=.01}const vt=Math.min(4,Vno*(1-fr/Fm)),al=Math.asin(cl((Fm-fr)/N,0,1))*180/Math.PI;$('mv').textContent=Math.round(mp*1000)+' g';
  $('pv').innerHTML=[['Berat paket w=m·g',f(mp*g,1)+' N'],['Massa total (rover 5 kg)',f(m,2)+' kg'],['Berat total / Gaya normal N',f(N,1)+' N'],['Gesek gulir fr=Crr·N',f(fr,2)+' N'],['Percepatan maks a=(F−fr)/m',f((Fm-fr)/m,2)+' m/s²'],['Batas aman paket a≤μs·g',f(muS*g,2)+' m/s²'],['Tanjakan maks (F≥m·g·sinα+fr)',f(al,1)+'°'],['Waktu 0→3 m/s (makin berat makin lama)',(tt>=30?'>30':f(tt,1))+' s'],['Kecepatan maks',f(vt,2)+' m/s']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}
@@ -227,12 +237,12 @@ function join(){const p=net.peer=new Peer(HUB,{config:ICE});
 function spawn(){x=Math.random()*6-3;z=Math.random()*6-3;th=Math.random()*6.28;cam.position.set(x-Math.sin(th)*7.5,4.5,z-Math.cos(th)*7.5)}
 // ===== Kontrol HP: joystick analog =====
 (function(){const j=$('joy'),k=$('jk');let id=null;const dz=.12,ad=v=>Math.abs(v)<dz?0:Math.sign(v)*(Math.abs(v)-dz)/(1-dz);
- function mv(e){const r=j.getBoundingClientRect(),R=r.width/2,m=R-20;let dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R);const d=Math.hypot(dx,dy);if(d>m){dx*=m/d;dy*=m/d}
+ function mv(e){const r=j.getBoundingClientRect(),R=r.width/2,m=R*.58;let dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R);const d=Math.hypot(dx,dy);if(d>m){dx*=m/d;dy*=m/d}
   k.style.transform=`translate(${dx}px,${dy}px)`;K.ax=ad(dx/m);K.ay=ad(-dy/m)}
  j.onpointerdown=e=>{id=e.pointerId;j.setPointerCapture(id);mv(e);e.preventDefault()};
  j.onpointermove=e=>{if(e.pointerId==id)mv(e)};
  j.onpointerup=j.onpointercancel=e=>{if(e.pointerId!=id)return;id=null;K.ax=K.ay=0;k.style.transform=''}})();
-if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('hp');
+if(matchMedia('(pointer:coarse)').matches){document.body.classList.add('hp');$('bSoft').textContent='Soft-Start: ON'}
 $('bPn').onclick=()=>document.body.classList.toggle('hp');
 document.addEventListener('contextmenu',e=>e.preventDefault());
 let last=performance.now();
