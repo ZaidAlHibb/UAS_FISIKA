@@ -204,7 +204,7 @@ function hud(){$('top').style.display=ord?'':'none';$('onl').textContent=net.on?
 // Tiap channel (CH) muat MAXP pemain; kalau penuh, pemain baru dipindah ke channel berikutnya.
 const WORLD=20260101,HUB='rvworld-4k9x2m7q-v1',MAXP=12;let chn=1;
 // SERVER GLOBAL (disarankan): isi dua nilai ini dari Supabase (Project Settings → API). Kalau kosong, game memakai mode P2P cadangan.
-const SB_URL='',SB_KEY='',WORLD_CH='rover-world-global';
+const SB_URL='sb_publishable_hV8455NdaBft8HCYFjbH1g_SBpLhOAP',SB_KEY='sb_secret_odHRqulZo8RMkMxmJxZBhA_64T-oIRi',WORLD_CH='rover-world-global';
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}; // TURN publik gratis (relay lintas jaringan/negara); ganti dengan TURN milikmu bila perlu
 const myId=Math.random().toString(36).slice(2,6).toUpperCase();let myName='';try{myName=localStorage.getItem('rvName')||''}catch(e){}
 const net={on:0,hub:0,peer:null,conn:null,peers:new Set()},rem=new Map();
