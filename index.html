@@ -78,6 +78,7 @@ body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit
 <div class="ov" id="done"><h1 id="dt"></h1><div class="card" style="text-align:left"><table id="ds"></table></div><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn ghost" id="bRetry">🌍 Lanjut Jelajah</button><button class="btn" id="bAgain">🔍 Cari Order Baru</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 let rnd=Math.random;const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};const $=i=>document.getElementById(i),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rn=(a,b)=>a+rnd()*(b-a),f=(v,d=1)=>v.toFixed(d);
 const g=9.81,mR=5,Fm=14,Vno=5,Crr=.03,muS=.25,muT=.6,D=.6,P=44,RW=9;
@@ -195,13 +196,15 @@ function sim(dt){
  const tp=new THREE.Vector3(x-Math.sin(th)*7.5,4.5+H(x,z),z-Math.cos(th)*7.5);cam.position.lerp(tp,1-Math.exp(-dt*4));cam.lookAt(x+Math.sin(th)*3,.8+H(x,z),z+Math.cos(th)*3);
 }
 let hT=0;
-function hud(){$('top').style.display=ord?'':'none';$('onl').textContent='🌐 '+(rem.size+1)+' online · CH'+chn;const mT=mR+mp,N=mT*g,h=(mR*.22+mp*.6)/mT;$('gv').textContent=f(Math.abs(V),1);$('gauge').style.setProperty('--p',Math.min(100,Math.abs(V)/4*100));$('bi').style.width=cl(bat,0,100)+'%';$('bi').style.background=bat<25?'#ef4444':'#22c55e';
+function hud(){$('top').style.display=ord?'':'none';$('onl').textContent=net.on?'🌐 '+(rem.size+1)+' online · '+(net.sb?'GLOBAL':'CH'+chn):'⏳ menghubungkan…';const mT=mR+mp,N=mT*g,h=(mR*.22+mp*.6)/mT;$('gv').textContent=f(Math.abs(V),1);$('gauge').style.setProperty('--p',Math.min(100,Math.abs(V)/4*100));$('bi').style.width=cl(bat,0,100)+'%';$('bi').style.background=bat<25?'#ef4444':'#22c55e';
  $('ti').innerHTML=`${Math.round(Math.hypot(tgt.x-x,tgt.z-z))} m · ${f(t,0)} s · 🔋${f(bat,0)}% · 💥${hits}`;
  $('pn').innerHTML=`<b>Newton II</b> m=${f(mT,2)} kg · w=m·g=${f(N,1)} N<br><b>Gaya normal</b> N=${f(N,1)} N<br><b>Kinematika</b> V=${f(V,2)} m/s · a=${f(acc,2)} m/s²<br><b>Diff-drive</b> vL=${f(vl,2)} vR=${f(vr,2)} m/s<br><b>Traksi</b> F=${f(Fw,1)} N (tersedia ${f(Fm*Math.max(0,1-Math.abs(V)/Vno),1)} N)<br><b>Gesek gulir</b> fr=Crr·N=${f(Crr*N*Math.cos(sa),2)} N<br><b>Tanjakan</b> α=${f(sa*180/Math.PI,1)}° · w·sinα=${f(Fg,1)} N<br><b>Sentripetal</b> a_s=v²/R=${f(as_,2)} (maks μ·g=${f(muT*g,1)})<br><b>Daya</b> P=F·v=${f(Math.abs(Fw*V),1)} W (listrik ${f(Pe,0)} W)<br><b>Anti-guling</b> a_lat ${f(as_,1)} &lt; ${f(g*(D/2)/h,1)} m/s²<br><b>Impuls</b> ${imp}<br>${slip?'⚠ Paket MELUNCUR di bak (a>μs·g), ditahan dinding':'✔ Paket diam, ditahan gesek statis (a≤μs·g=${f(muS*g,1)})'}${skid?'<br>⚠ Ban selip!':''}`.replace('${f(muS*g,1)}',f(muS*g,1))}
 // ===== DUNIA CO-OP ONLINE: semua pemain otomatis masuk dunia yang sama =====
 // Semua orang yang membuka URL ini (dari negara mana pun) otomatis masuk dunia yang sama.
 // Tiap channel (CH) muat MAXP pemain; kalau penuh, pemain baru dipindah ke channel berikutnya.
 const WORLD=20260101,HUB='rvworld-4k9x2m7q-v1',MAXP=12;let chn=1;
+// SERVER GLOBAL (disarankan): isi dua nilai ini dari Supabase (Project Settings → API). Kalau kosong, game memakai mode P2P cadangan.
+const SB_URL='',SB_KEY='',WORLD_CH='rover-world-global';
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}; // TURN publik gratis (relay lintas jaringan/negara); ganti dengan TURN milikmu bila perlu
 const myId=Math.random().toString(36).slice(2,6).toUpperCase();let myName='';try{myName=localStorage.getItem('rvName')||''}catch(e){}
 const net={on:0,hub:0,peer:null,conn:null,peers:new Set()},rem=new Map();
@@ -222,8 +225,8 @@ function remotes(dt){const k=1-Math.exp(-dt*12),now=performance.now();
   const g=r.g;g.position.set(b.x,H(b.x,b.z),b.z);g.rotation.order='YXZ';g.rotation.y=b.th;g.rotation.x=-b.sa;
   r.pkg.visible=a.p>0;if(a.p>0&&a.p!=r.pw){r.pw=a.p;const q=cl(.25+.08*a.p,.3,.52);r.pkg.scale.set(q,q*.85,q);r.pkg.position.set(0,.77+q*.425,0)}})}
 let ns=0;
-function netTick(dt){if(!net.on||(ns+=dt)<.05)return;ns=0;const d={t:'s',id:myId,n:myName,x,z,th,sa:st=='play'?sa:0,p:(ord||st=='order')?mp:0};
- if(net.hub)bc(d);else if(net.conn&&net.conn.open)net.conn.send(d)}
+function netTick(dt){if(!net.on||(ns+=dt)<(net.sb?.1:.05))return;ns=0;const d={t:'s',id:myId,n:myName,x,z,th,sa:st=='play'?sa:0,p:(ord||st=='order')?mp:0};
+ if(net.sb)sbSend(d);else if(net.hub)bc(d);else if(net.conn&&net.conn.open)net.conn.send(d)}
 function lost(why){if(!net.peer)return;chn=why=='full'?chn%6+1:1;net.on=0;net.hub=0;net.conn=null;try{net.peer.destroy()}catch(e){}net.peer=null;net.peers.clear();[...rem.keys()].forEach(removeRemote);setTimeout(join,600+Math.random()*1500)}
 function asClient(){const p=net.peer=new Peer({config:ICE});
  p.on('open',()=>{const c=p.connect(HUB+'-'+chn,{reliable:true});net.conn=c;
@@ -239,6 +242,11 @@ function join(){const p=net.peer=new Peer(HUB+'-'+chn,{config:ICE});
   c.on('close',()=>{net.peers.delete(c);if(c.pid){removeRemote(c.pid);bc({t:'bye',id:c.pid})}})});
  p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
  p.on('error',e=>{if(e.type=='unavailable-id'){p.destroy();net.peer=null;asClient()}else lost()})}
+let lastS=null,lastT=0;
+function sbSend(d){const now=performance.now();if(lastS&&now-lastT<1000&&Math.abs(d.x-lastS.x)<.02&&Math.abs(d.z-lastS.z)<.02&&Math.abs(d.th-lastS.th)<.01&&d.p==lastS.p)return;lastS=d;lastT=now;net.ch.send({type:'broadcast',event:'s',payload:d})}
+function joinSB(){const c=supabase.createClient(SB_URL,SB_KEY,{realtime:{params:{eventsPerSecond:20}}}),ch=c.channel(WORLD_CH,{config:{broadcast:{self:false}}});
+ net.sb=1;net.ch=ch;ch.on('broadcast',{event:'s'},m=>{if(m&&m.payload&&m.payload.id)onState(m.payload)});
+ ch.subscribe(t=>{net.on=t=='SUBSCRIBED'?1:0})}
 function spawn(){x=Math.random()*6-3;z=Math.random()*6-3;th=Math.random()*6.28;cam.position.set(x-Math.sin(th)*7.5,4.5,z-Math.cos(th)*7.5)}
 // ===== Kontrol HP: joystick analog =====
 (function(){const j=$('joy'),k=$('jk');let id=null;const dz=.12,ad=v=>Math.abs(v)<dz?0:Math.sign(v)*(Math.abs(v)-dz)/(1-dz);
@@ -292,6 +300,6 @@ function loop(n){requestAnimationFrame(loop);const dt=Math.min(.033,(n-last)/100
  tgt&&tgt.p&&(tgt.p.position.y=tgt.h+Math.sin(n/300)*.4);
  ar.visible=st=='play'&&!!ord;pk.visible=!!ord||st=='order';rv.position.set(x,H(x,z),z);rv.rotation.order='YXZ';rv.rotation.y=th;rv.rotation.x=st=='play'?-sa:0;remotes(dt);drawFbd(dt);ren.render(sc,cam)}
 build(WORLD);spawn();setPkg(1);lbl();st='name';show('nmv');$('nin').value=myName;
-function startGame(){myName=($('nin').value.trim()||'Rover-'+myId).slice(0,12);try{localStorage.setItem('rvName',myName)}catch(e){}st='play';show('hud');try{join()}catch(e){}}
+function startGame(){myName=($('nin').value.trim()||'Rover-'+myId).slice(0,12);try{localStorage.setItem('rvName',myName)}catch(e){}st='play';show('hud');try{(SB_URL&&SB_KEY&&window.supabase)?joinSB():join()}catch(e){}}
 $('bName').onclick=startGame;$('nin').onkeydown=e=>{if(e.key=='Enter')startGame()};requestAnimationFrame(loop);
 </script></body></html>
