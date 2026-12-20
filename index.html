@@ -59,6 +59,10 @@ body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit
 #pn{left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 98px);width:min(250px,48vw);font-size:10.5px;max-height:calc(100% - 230px);overflow:hidden}
 #onl{right:calc(env(safe-area-inset-right) + 10px);font-size:12px;padding:4px 10px}
 }
+#fbp{display:none;position:absolute;right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 50px);width:300px;border-radius:14px;background:var(--pn);border:1px solid #38bdf833;backdrop-filter:blur(6px);overflow:hidden}
+.fb #fbp{display:block}#fbd{display:block;width:100%;height:auto}
+@media(pointer:coarse){#fbp{width:min(250px,36vw);top:calc(env(safe-area-inset-top) + 44px)}}
+@media(pointer:coarse) and (orientation:landscape){#hint{right:auto;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);flex-direction:row;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 340px)}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div class="ov" id="menu"><div><h1>ROVER DELIVERY</h1><div class="sub">Robot 4WD Differential Drive · Simulasi Fisika 3D</div></div><button class="btn" id="bFind">🔍 Finding Order</button></div>
@@ -68,8 +72,8 @@ body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit
 <table id="pv"></table><p style="font-size:12px;opacity:.8;margin:8px 0">Makin berat paket, makin besar gaya yang dibutuhkan (F = m·a) dan makin boros baterai.</p>
 <button class="btn" id="bGo" style="width:100%">🚀 Start Delivery</button><button class="btn ghost" id="bFind2" style="width:100%;margin-top:8px;padding:9px">🔍 Cari order lain</button><button class="btn ghost" id="bCan" style="width:100%;margin-top:8px;padding:9px">✖ Batal</button></div></div>
 <div class="ov" id="nmv"><div class="card" style="text-align:center"><h2>🚚 Siapa namamu?</h2><div style="opacity:.8;font-size:13px">Nama ini tampil di atas rovermu untuk pemain lain.</div><input id="nin" maxlength="12" placeholder="Nama pemain" autocomplete="off"><button class="btn" id="bName" style="width:100%">🌍 Masuk Dunia</button></div></div>
-<div id="hud"><div id="onl"></div><div id="pn"></div><div id="top"><svg id="arr" viewBox="0 0 100 100" width="54" height="54"><circle cx="50" cy="50" r="46" fill="#0b1220cc" stroke="#38bdf8" stroke-width="3"/><path d="M50 8 L80 60 L58 53 L58 90 L42 90 L42 53 L20 60 Z" fill="#ef4444" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg><div id="ti"></div><div class="bt"><i id="bi"></i></div></div><div id="gauge"><div><b id="gv">0.0</b><br><small>m/s</small></div></div><div id="toast"></div>
-<div id="hint"><span class="kb">W/S gas–mundur · A/D belok · Spasi rem<br></span><button id="bSoft">Soft-Start: ON (Q)</button> <button id="bPn">📊 Fisika</button> <button id="bBack">📦 Ambil Order</button></div>
+<div id="hud"><div id="onl"></div><div id="fbp"><canvas id="fbd" width="600" height="460"></canvas></div><div id="pn"></div><div id="top"><svg id="arr" viewBox="0 0 100 100" width="54" height="54"><circle cx="50" cy="50" r="46" fill="#0b1220cc" stroke="#38bdf8" stroke-width="3"/><path d="M50 8 L80 60 L58 53 L58 90 L42 90 L42 53 L20 60 Z" fill="#ef4444" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg><div id="ti"></div><div class="bt"><i id="bi"></i></div></div><div id="gauge"><div><b id="gv">0.0</b><br><small>m/s</small></div></div><div id="toast"></div>
+<div id="hint"><span class="kb">W/S gas–mundur · A/D belok · Spasi rem<br></span><button id="bSoft">Soft-Start: ON (Q)</button> <button id="bPn">📊 Fisika</button> <button id="bFb">📐 Diagram</button> <button id="bBack">📦 Ambil Order</button></div>
 <div id="ctl"><span></span><button data-k="up">▲</button><span></span><button data-k="lf">◀</button><button data-k="br">■</button><button data-k="rt">▶</button><span></span><button data-k="dn">▼</button><span></span></div><div id="joy"><i id="jk"></i></div><button id="bkb" data-k="br">■ REM</button></div>
 <div class="ov" id="done"><h1 id="dt"></h1><div class="card" style="text-align:left"><table id="ds"></table></div><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn ghost" id="bRetry">🌍 Lanjut Jelajah</button><button class="btn" id="bAgain">🔍 Cari Order Baru</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -164,9 +168,9 @@ function sim(dt){
  const rt=K.br?3.5:(Math.abs(vt)>Math.abs(vc)?1.6:2.6);
  vc=soft?vc+cl(vt-vc,-rt*dt,rt*dt):vt;
  const sx=Math.sin(th),sz=Math.cos(th);sa=Math.atan((H(x+sx*.6,z+sz*.6)-H(x-sx*.6,z-sz*.6))/1.2);const Nn=mT*g*Math.cos(sa);Fg=mT*g*Math.sin(sa);
- const want=cl(mT*(vc-V)/.15,-Fm*1.2,Fm*1.2),av=Fm*Math.max(0,1-Math.abs(V)/Vno),cap=want*V>0?av:Fm*(K.br?1.2:1);Fw=cl(want,-cap,cap);Fw=cl(Fw,-muT*Nn,muT*Nn);
+ cst=!thr&&!K.br;const want=cst?-mT*V*1.2:cl(mT*(vc-V)/.15,-Fm*1.2,Fm*1.2),av=Fm*Math.max(0,1-Math.abs(V)/Vno),cap=want*V>0?av:Fm*(K.br?1.2:1);Fw=cl(want,-cap,cap);Fw=cl(Fw,-muT*Nn,muT*Nn);
  const fr=Crr*Nn,Fd=.5*1.2*.12*V*V,net=Fw-Fg;
- if(Math.abs(V)<.15&&(!thr||K.br)){V=0;acc=0;Fw=Fg}else if(Math.abs(V)<.03&&Math.abs(net)<=fr){V=0;acc=0}else{acc=(net-Math.sign(V||net)*(fr+Fd))/mT;V+=acc*dt}
+ if(Math.abs(V)<.15&&(K.br||(!thr&&Math.abs(Fg)<=fr*1.5))){V=0;acc=0;Fw=Fg}else if(Math.abs(V)<.03&&Math.abs(net)<=fr){V=0;acc=0}else{acc=(net-Math.sign(V||net)*(fr+Fd))/mT;V+=acc*dt}
  const al=5/(1+mp*.2);wc+=cl(sg*1.8-wc,-al*dt,al*dt);
  let we=wc;as_=Math.abs(V*we);skid=false;
  if(as_>muT*g){skid=true;we=Math.sign(we)*muT*g/Math.abs(V);as_=muT*g;V*=1-.5*dt}
@@ -191,13 +195,14 @@ function sim(dt){
  const tp=new THREE.Vector3(x-Math.sin(th)*7.5,4.5+H(x,z),z-Math.cos(th)*7.5);cam.position.lerp(tp,1-Math.exp(-dt*4));cam.lookAt(x+Math.sin(th)*3,.8+H(x,z),z+Math.cos(th)*3);
 }
 let hT=0;
-function hud(){$('top').style.display=ord?'':'none';$('onl').textContent='🌐 '+(rem.size+1)+' pemain online';const mT=mR+mp,N=mT*g,h=(mR*.22+mp*.6)/mT;$('gv').textContent=f(Math.abs(V),1);$('gauge').style.setProperty('--p',Math.min(100,Math.abs(V)/4*100));$('bi').style.width=cl(bat,0,100)+'%';$('bi').style.background=bat<25?'#ef4444':'#22c55e';
+function hud(){$('top').style.display=ord?'':'none';$('onl').textContent='🌐 '+(rem.size+1)+' online · CH'+chn;const mT=mR+mp,N=mT*g,h=(mR*.22+mp*.6)/mT;$('gv').textContent=f(Math.abs(V),1);$('gauge').style.setProperty('--p',Math.min(100,Math.abs(V)/4*100));$('bi').style.width=cl(bat,0,100)+'%';$('bi').style.background=bat<25?'#ef4444':'#22c55e';
  $('ti').innerHTML=`${Math.round(Math.hypot(tgt.x-x,tgt.z-z))} m · ${f(t,0)} s · 🔋${f(bat,0)}% · 💥${hits}`;
  $('pn').innerHTML=`<b>Newton II</b> m=${f(mT,2)} kg · w=m·g=${f(N,1)} N<br><b>Gaya normal</b> N=${f(N,1)} N<br><b>Kinematika</b> V=${f(V,2)} m/s · a=${f(acc,2)} m/s²<br><b>Diff-drive</b> vL=${f(vl,2)} vR=${f(vr,2)} m/s<br><b>Traksi</b> F=${f(Fw,1)} N (tersedia ${f(Fm*Math.max(0,1-Math.abs(V)/Vno),1)} N)<br><b>Gesek gulir</b> fr=Crr·N=${f(Crr*N*Math.cos(sa),2)} N<br><b>Tanjakan</b> α=${f(sa*180/Math.PI,1)}° · w·sinα=${f(Fg,1)} N<br><b>Sentripetal</b> a_s=v²/R=${f(as_,2)} (maks μ·g=${f(muT*g,1)})<br><b>Daya</b> P=F·v=${f(Math.abs(Fw*V),1)} W (listrik ${f(Pe,0)} W)<br><b>Anti-guling</b> a_lat ${f(as_,1)} &lt; ${f(g*(D/2)/h,1)} m/s²<br><b>Impuls</b> ${imp}<br>${slip?'⚠ Paket MELUNCUR di bak (a>μs·g), ditahan dinding':'✔ Paket diam, ditahan gesek statis (a≤μs·g=${f(muS*g,1)})'}${skid?'<br>⚠ Ban selip!':''}`.replace('${f(muS*g,1)}',f(muS*g,1))}
 // ===== DUNIA CO-OP ONLINE: semua pemain otomatis masuk dunia yang sama =====
-// Ganti HUB dengan teks unik milikmu supaya dunianya tidak tercampur dengan game lain.
-const WORLD=20260101,HUB='rover-delivery-world-CHANGE-ME-1',MAXP=12;
-const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}; // tambahkan TURN di sini bila perlu
+// Semua orang yang membuka URL ini (dari negara mana pun) otomatis masuk dunia yang sama.
+// Tiap channel (CH) muat MAXP pemain; kalau penuh, pemain baru dipindah ke channel berikutnya.
+const WORLD=20260101,HUB='rvworld-4k9x2m7q-v1',MAXP=12;let chn=1;
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}; // TURN publik gratis (relay lintas jaringan/negara); ganti dengan TURN milikmu bila perlu
 const myId=Math.random().toString(36).slice(2,6).toUpperCase();let myName='';try{myName=localStorage.getItem('rvName')||''}catch(e){}
 const net={on:0,hub:0,peer:null,conn:null,peers:new Set()},rem=new Map();
 function bc(d,ex){net.peers.forEach(c=>{if(c!==ex&&c.open)c.send(d)})}
@@ -219,14 +224,14 @@ function remotes(dt){const k=1-Math.exp(-dt*12),now=performance.now();
 let ns=0;
 function netTick(dt){if(!net.on||(ns+=dt)<.05)return;ns=0;const d={t:'s',id:myId,n:myName,x,z,th,sa:st=='play'?sa:0,p:(ord||st=='order')?mp:0};
  if(net.hub)bc(d);else if(net.conn&&net.conn.open)net.conn.send(d)}
-function lost(){if(!net.peer)return;net.on=0;net.hub=0;net.conn=null;try{net.peer.destroy()}catch(e){}net.peer=null;net.peers.clear();[...rem.keys()].forEach(removeRemote);setTimeout(join,600+Math.random()*1500)}
+function lost(why){if(!net.peer)return;chn=why=='full'?chn%6+1:1;net.on=0;net.hub=0;net.conn=null;try{net.peer.destroy()}catch(e){}net.peer=null;net.peers.clear();[...rem.keys()].forEach(removeRemote);setTimeout(join,600+Math.random()*1500)}
 function asClient(){const p=net.peer=new Peer({config:ICE});
- p.on('open',()=>{const c=p.connect(HUB,{reliable:true});net.conn=c;
+ p.on('open',()=>{const c=p.connect(HUB+'-'+chn,{reliable:true});net.conn=c;
   c.on('open',()=>{net.on=1;net.hub=0});
-  c.on('data',d=>{if(d.t=='s')onState(d);else if(d.t=='bye')removeRemote(d.id);else if(d.t=='full'){toast('Server penuh, mencoba lagi…');lost()}});
+  c.on('data',d=>{if(d.t=='s')onState(d);else if(d.t=='bye')removeRemote(d.id);else if(d.t=='full'){toast('Channel penuh, pindah channel…');lost('full')}});
   c.on('close',lost);setTimeout(()=>{if(!c.open&&net.peer===p)lost()},8000)});
  p.on('error',lost)}
-function join(){const p=net.peer=new Peer(HUB,{config:ICE});
+function join(){const p=net.peer=new Peer(HUB+'-'+chn,{config:ICE});
  p.on('open',()=>{net.hub=1;net.on=1});
  p.on('connection',c=>{if(net.peers.size>=MAXP-1){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),400)});return}
   net.peers.add(c);
@@ -245,12 +250,47 @@ function spawn(){x=Math.random()*6-3;z=Math.random()*6-3;th=Math.random()*6.28;c
 if(matchMedia('(pointer:coarse)').matches){document.body.classList.add('hp');$('bSoft').textContent='Soft-Start: ON'}
 $('bPn').onclick=()=>document.body.classList.toggle('hp');
 document.addEventListener('contextmenu',e=>e.preventDefault());
+// ===== Diagram gaya (free-body diagram) real-time =====
+let cst=0,fbT=0;
+document.body.classList.add('fb');$('bFb').onclick=()=>document.body.classList.toggle('fb');
+function drawFbd(dt){
+ if(!document.body.classList.contains('fb')||st!='play')return;if((fbT+=dt)<.05)return;fbT=0;
+ const k=$('fbd').getContext('2d'),mT=mR+mp,w=mT*g,Nn=w*Math.cos(sa),fr=Crr*Nn,S=58/w,cx=112,cy=84,c=Math.cos(sa),s=Math.sin(sa);
+ const T=(u,n)=>[cx+u*c-n*s,cy-u*s-n*c],Lm=F=>{const v=F*S;return Math.abs(F)>.05&&Math.abs(v)<7?7*Math.sign(F):v};
+ k.setTransform(2,0,0,2,0,0);k.clearRect(0,0,300,230);k.textAlign='left';k.font='bold 11px sans-serif';k.fillStyle='#7dd3fc';k.fillText('DIAGRAM GAYA (Free-Body)',10,16);
+ const R2=(a,b,col,lab,dash)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)return;k.strokeStyle=k.fillStyle=col;k.lineWidth=2;k.setLineDash(dash?[4,3]:[]);k.beginPath();k.moveTo(a[0],a[1]);k.lineTo(b[0],b[1]);k.stroke();k.setLineDash([]);
+  const an=Math.atan2(b[1]-a[1],b[0]-a[0]),h=Math.min(8,L*.7);k.beginPath();k.moveTo(b[0],b[1]);k.lineTo(b[0]-h*Math.cos(an-.45),b[1]-h*Math.sin(an-.45));k.lineTo(b[0]-h*Math.cos(an+.45),b[1]-h*Math.sin(an+.45));k.closePath();k.fill();
+  if(lab){k.font='bold 10px sans-serif';const dx=b[0]-a[0];k.textAlign=dx<0?'right':'left';k.fillText(lab,b[0]+(dx<0?-4:4),b[1]+(b[1]<a[1]?-3:10));k.textAlign='left'}};
+ const A=(u0,n0,du,dn,col,lab,dash)=>R2(T(u0,n0),T(u0+du,n0+dn),col,lab,dash);
+ const poly=(pts,col)=>{k.fillStyle=col;k.beginPath();pts.forEach((p,i)=>{const q=T(p[0],p[1]);i?k.lineTo(q[0],q[1]):k.moveTo(q[0],q[1])});k.closePath();k.fill()};
+ k.strokeStyle='#64748b';k.lineWidth=2;k.beginPath();k.moveTo(...T(-110,-11));k.lineTo(...T(110,-11));k.stroke();
+ poly([[-22,-9],[22,-9],[22,9],[-22,9]],'#2563eb');if(mp>0)poly([[-8,9],[8,9],[8,21],[-8,21]],'#f59e0b');
+ [-14,14].forEach(u=>{const q=T(u,-6);k.fillStyle='#0f172a';k.beginPath();k.arc(q[0],q[1],5,0,7);k.fill()});
+ const dir=-Math.sign(V||(Fw-Fg));
+ A(0,0,-Lm(Fg),0,'#c4b5fd','w·sinα='+f(Fg,1),1);A(0,0,0,-Nn*S,'#c4b5fd','',1);
+ A(0,0,-Fg*S,-Nn*S,'#ef4444','w='+f(w,1));A(0,0,0,Nn*S,'#22c55e','N='+f(Nn,1));
+ A(0,5,Lm(Fw),0,'#38bdf8','F='+f(Fw,1));A(0,-11,dir*Math.abs(Lm(fr)),0,'#fb923c','fr='+f(fr,2));
+ // tampak atas: kecepatan & gaya sentripetal
+ k.font='10px sans-serif';k.fillStyle='#94a3b8';k.textAlign='center';k.fillText('Tampak atas',255,30);
+ k.fillStyle='#2563eb';k.fillRect(246,72,18,32);if(mp>0){k.fillStyle='#f59e0b';k.fillRect(250,78,10,10)}
+ const vl_=Math.min(30,Math.abs(V)*9);V>=0?R2([255,72],[255,72-vl_],'#22c55e'):R2([255,104],[255,104+vl_],'#22c55e');
+ const side=Math.sign(V*wc);R2([255,88],[255+side*Math.min(36,as_*5),88],'#ef4444');
+ k.fillStyle='#22c55e';k.fillText('v='+f(V,1)+' m/s',255,120);k.fillStyle='#ef4444';k.fillText('a_s='+f(as_,1)+' m/s²',255,132);
+ const gr=Math.min(1,as_/(muT*g));k.fillStyle='#334155';k.fillRect(220,138,70,5);k.fillStyle=gr>.8?'#ef4444':'#22c55e';k.fillRect(220,138,70*gr,5);k.fillStyle='#94a3b8';k.fillText('grip '+Math.round(gr*100)+'%',255,154);
+ // persamaan
+ k.textAlign='left';k.font='11px sans-serif';k.fillStyle='#e2e8f0';
+ k.fillText(`Newton II: ΣF = m·a = ${f(mT,1)} × ${f(acc,2)} = ${f(mT*acc,1)} N`,10,172);
+ k.fillText(`F − w·sinα − fr = ${f(Fw,1)} − ${f(Fg,1)} − ${f(fr,1)}`,10,188);
+ k.fillText(`α = ${f(sa*180/Math.PI,1)}°   w=m·g=${f(w,1)} N   N=w·cosα=${f(Nn,1)} N`,10,204);
+ let sx='';if(cst&&Math.abs(sa)>.02&&Math.abs(Fg)>fr*1.5)sx=Fg>0?'⬇ Motor lepas → meluncur mundur ke bawah (w·sinα > fr)':'⬇ Motor lepas → meluncur maju ke bawah (w·sinα > fr)';
+ else if(K.br)sx='🛑 Rem aktif: motor menahan rover';else if(skid)sx='⚠ Ban selip: a_s melebihi μ·g';
+ k.fillStyle='#fbbf24';k.font='bold 11px sans-serif';k.fillText(sx,10,222)}
 let last=performance.now();
 function loop(n){requestAnimationFrame(loop);const dt=Math.min(.033,(n-last)/1000);last=n;netTick(dt);
  if(st=='play'){sim(dt);if((hT+=dt)>.1){hT=0;hud()}if(toastT>0&&(toastT-=dt)<=0)$('toast').style.display='none';sun.position.set(x+30,50,z+20);sun.target.position.set(x,0,z)}
  else{ang+=dt*.4;const hy=H(x,z);cam.position.set(x+Math.sin(ang)*5.5,2.6+hy,z+Math.cos(ang)*5.5);cam.lookAt(x,.6+hy,z);sun.position.set(x+30,50,z+20);sun.target.position.set(x,0,z)}
  tgt&&tgt.p&&(tgt.p.position.y=tgt.h+Math.sin(n/300)*.4);
- ar.visible=st=='play'&&!!ord;pk.visible=!!ord||st=='order';rv.position.set(x,H(x,z),z);rv.rotation.order='YXZ';rv.rotation.y=th;rv.rotation.x=st=='play'?-sa:0;remotes(dt);ren.render(sc,cam)}
+ ar.visible=st=='play'&&!!ord;pk.visible=!!ord||st=='order';rv.position.set(x,H(x,z),z);rv.rotation.order='YXZ';rv.rotation.y=th;rv.rotation.x=st=='play'?-sa:0;remotes(dt);drawFbd(dt);ren.render(sc,cam)}
 build(WORLD);spawn();setPkg(1);lbl();st='name';show('nmv');$('nin').value=myName;
 function startGame(){myName=($('nin').value.trim()||'Rover-'+myId).slice(0,12);try{localStorage.setItem('rvName',myName)}catch(e){}st='play';show('hud');try{join()}catch(e){}}
 $('bName').onclick=startGame;$('nin').onkeydown=e=>{if(e.key=='Enter')startGame()};requestAnimationFrame(loop);
